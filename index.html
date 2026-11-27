@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratch Profile</title>
+  <style>
+    :root { --bg:#f4f6fb; --card:#fff; --text:#222; --muted:#666; --accent:#4d97ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+           background:var(--bg); color:var(--text); }
+    main { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    .card { background:var(--card); border-radius:12px; padding:24px;
+            box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:20px; }
+    .header { display:flex; gap:20px; align-items:center; }
+    .avatar { width:90px; height:90px; border-radius:50%; background:#ddd; object-fit:cover; }
+    h1 { margin:0 0 4px; font-size:1.6rem; }
+    .muted { color:var(--muted); font-size:.9rem; }
+    h2 { font-size:1.1rem; margin:0 0 12px; }
+    pre { white-space:pre-wrap; word-break:break-word; margin:0; font-family:inherit; }
+    ul { list-style:none; padding:0; margin:0; }
+    li { padding:10px 0; border-bottom:1px solid #eee; }
+    li:last-child { border-bottom:none; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .error { color:#b00020; }
+  </style>
+</head>
+<body>
+<main>
+  <div id="status" class="card muted">Loading profile…</div>
+  <div id="profile" hidden>
+    <div class="card header">
+      <img id="avatar" class="avatar" alt="">
+      <div>
+        <h1 id="username"></h1>
+        <div class="muted" id="joined"></div>
+        <div class="muted" id="country"></div>
+        <div class="muted">
+          <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Status</h2>
+      <pre id="status-text"></pre>
+    </div>
+    <div class="card">
+      <h2>About me</h2>
+      <pre id="bio"></pre>
+    </div>
+    <div class="card">
+      <h2>Shared projects (latest)</h2>
+      <ul id="projects"></ul>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Scratch username to display
+  const USERNAME = "440000032";
+
+  // Scratch only allows browser requests from scratch.mit.edu,
+  // so requests go through a third-party CORS proxy.
+  // Set to "" to call the API directly (works only if Scratch allows your origin).
+  const PROXY = "https://corsproxy.io/?";
+
+  const statusEl = document.getElementById("status");
+
+  function fail(msg) {
+    statusEl.textContent = msg;
+    statusEl.classList.add("error");
+  }
+
+  async function getJSON(url) {
+    const res = await fetch(PROXY ? PROXY + encodeURIComponent(url) : url);
+    if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function fmtDate(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric", month: "long", day: "numeric"
+    }) : "";
+  }
+
+  async function load() {
+    try {
+      const base = `https://api.scratch.mit.edu/users/${encodeURIComponent(USERNAME)}`;
+      const [user, projects] = await Promise.all([
+        getJSON(base),
+        getJSON(`${base}/projects/?limit=10`)
+      ]);
+
+      document.getElementById("avatar").src =
+        `https://uploads.scratch.mit.edu/get_image/user/${user.id}_90x90.png`;
+      document.getElementById("username").textContent = user.username;
+      document.getElementById("joined").textContent =
+        user.history?.joined ? `Joined ${fmtDate(user.history.joined)}` : "";
+      document.getElementById("country").textContent = user.profile?.country || "";
+      document.getElementById("link").href =
+        `https://scratch.mit.edu/users/${user.username}/`;
+      document.getElementById("status-text").textContent =
+        user.profile?.status || "No status set.";
+      document.getElementById("bio").textContent =
+        user.profile?.bio || "No bio set.";
+
+      const list = document.getElementById("projects");
+      if (!projects.length) {
+        list.innerHTML = '<li class="muted">No shared projects.</li>';
+      } else {
+        for (const p of projects) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = `https://scratch.mit.edu/projects/${p.id}/`;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = p.title;
+          const meta = document.createElement("div");
+          meta.className = "muted";
+          meta.textContent = `Shared ${fmtDate(p.history?.shared)}`;
+          li.append(a, meta);
+          list.append(li);
+        }
+      }
+
+      statusEl.hidden = true;
+      document.getElementById("profile").hidden = false;
+    } catch (err) {
+      fail(`Could not load profile. ${err.message}`);
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>

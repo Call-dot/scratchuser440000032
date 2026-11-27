@@ -23,6 +23,7 @@
     li:last-child { border-bottom:none; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { text-decoration:underline; }
+    .error { color:#b00020; }
   </style>
 </head>
 <body>
@@ -56,15 +57,12 @@
 </main>
 
 <script>
-  // Snapshot of https://api.scratch.mit.edu/users/440000032
-  // Paste the contents of user.json between the braces.
-  const USER_DATA = {};
-
-  // Snapshot of https://api.scratch.mit.edu/users/440000032/projects/?limit=10
-  // Paste the contents of projects.json between the brackets.
-  const PROJECT_DATA = [];
-
   const statusEl = document.getElementById("status");
+
+  function fail(msg) {
+    statusEl.textContent = msg;
+    statusEl.classList.add("error");
+  }
 
   function fmtDate(iso) {
     return iso ? new Date(iso).toLocaleDateString(undefined, {
@@ -109,13 +107,13 @@
     document.getElementById("profile").hidden = false;
   }
 
-  try {
-    if (!USER_DATA.username) throw new Error("USER_DATA is empty. Paste user.json into the script.");
-    render(USER_DATA, PROJECT_DATA);
-  } catch (err) {
-    statusEl.textContent = err.message;
-    statusEl.classList.add("error");
-  }
+  fetch("/api/profile")
+    .then(async (res) => {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      render(data.user, data.projects);
+    })
+    .catch((err) => fail(`Could not load profile. ${err.message}`));
 </script>
 </body>
 </html>

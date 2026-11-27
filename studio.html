@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratch Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <h2>Scratch Studio Viewer</h2>
+    <form id="form">
+      <input id="q" type="text" placeholder="Studio ID (numbers)" maxlength="10" autocomplete="off" required>
+      <button type="submit">Show studio</button>
+    </form>
+  </div>
+
+  <div id="status" class="card muted">Enter a studio ID to see its projects.</div>
+
+  <div id="studio" hidden>
+    <div class="card">
+      <h1 id="title"></h1>
+      <div class="muted" id="created"></div>
+      <div class="muted">
+        <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Description</h2>
+      <pre id="description"></pre>
+    </div>
+    <div class="card">
+      <h2>Projects (latest 20)</h2>
+      <ul id="projects"></ul>
+    </div>
+    <div class="card">
+      <h2>Embed this studio</h2>
+      <code id="embed-code"></code>
+    </div>
+  </div>
+
+  <p class="muted"><a href="index.html">← Back to profile viewer</a></p>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function fmtDate(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric", month: "long", day: "numeric"
+    }) : "";
+  }
+
+  function showStatus(msg, isError = false) {
+    const el = $("status");
+    el.textContent = msg;
+    el.classList.toggle("error", isError);
+    el.hidden = false;
+    $("studio").hidden = true;
+  }
+
+  function render(studio, projects) {
+    $("title").textContent = studio.title || "Untitled studio";
+    $("created").textContent = studio.history?.created
+      ? `Created ${fmtDate(studio.history.created)}` : "";
+    $("link").href = `https://scratch.mit.edu/studios/${studio.id}/`;
+    $("description").textContent = studio.description || "No description.";
+
+    const list = $("projects");
+    list.innerHTML = "";
+    if (!projects.length) {
+      list.innerHTML = '<li class="muted">No projects in this studio.</li>';
+    } else {
+      for (const p of projects) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `https://scratch.mit.edu/projects/${p.id}/`;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = p.title;
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        const by = p.creator || p.author?.username;
+        meta.textContent = [by && `by ${by}`, p.history?.shared && `shared ${fmtDate(p.history.shared)}`]
+          .filter(Boolean).join(" · ");
+        li.append(a, meta);
+        list.append(li);
+      }
+    }
+
+    $("embed-code").textContent =
+      `<iframe src="${location.origin}/studio.html?id=${studio.id}" width="100%" height="700" style="border:0;" loading="lazy"></iframe>`;
+
+    $("status").hidden = true;
+    $("studio").hidden = false;
+  }
+
+  async function load(id) {
+    showStatus("Loading studio…");
+    try {
+      const res = await fetch(`/api/studio?id=${encodeURIComponent(id)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      render(data.studio, data.projects);
+    } catch (err) {
+      showStatus(`Could not load studio. ${err.message}`, true);
+    }
+  }
+
+  function search(id) {
+    const clean = id.trim();
+    if (!clean) return showStatus("Enter a studio ID.", true);
+    $("q").value = clean;
+    history.replaceState(null, "", `?id=${encodeURIComponent(clean)}`);
+    load(clean);
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    search($("q").value);
+  });
+
+  const initial = new URLSearchParams(location.search).get("id");
+  if (initial) search(initial);
+</script>
+</body>
+</html>

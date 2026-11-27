@@ -1,2 +1,4 @@
-# scratchuser440000032
-Loads Scratch User Info for 440000032
+# scratchuser
+Loads Scratch User Info.
+
+Website: https://scratch440000032.vercel.app

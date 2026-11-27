@@ -48,8 +48,8 @@
   </div>
 
   <div class="card">
-    <h2>Embed profile 440000032 on your site</h2>
-    <p class="muted">No sign-in needed. Paste this where you want the card to appear:</p>
+    <h2>Embed your own profile on your site</h2>
+    <p class="muted">Paste this where you want the info to appear:</p>
     <code id="embed-code"></code>
   </div>
 </main>
@@ -60,7 +60,7 @@
   const input = document.getElementById("q");
 
   document.getElementById("embed-code").textContent =
-    `<iframe src="${location.origin}/embed.html?user=440000032" width="100%" height="600" style="border:0;"></iframe>`;
+    `<iframe src="${location.origin}/embed.html?user=<YOUR_USERNAME_HERE>" width="100%" height="600" style="border:0;"></iframe>`;
 
   function search(name) {
     const clean = name.trim();

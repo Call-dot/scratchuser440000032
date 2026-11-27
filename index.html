@@ -3,32 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Scratch Profile</title>
-  <style>
-    :root { --bg:#f4f6fb; --card:#fff; --text:#222; --muted:#666; --accent:#4d97ff; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-           background:var(--bg); color:var(--text); }
-    main { max-width: 720px; margin: 40px auto; padding: 0 16px; }
-    .card { background:var(--card); border-radius:12px; padding:24px;
-            box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:20px; }
-    .header { display:flex; gap:20px; align-items:center; }
-    .avatar { width:90px; height:90px; border-radius:50%; background:#ddd; object-fit:cover; }
-    h1 { margin:0 0 4px; font-size:1.6rem; }
-    .muted { color:var(--muted); font-size:.9rem; }
-    h2 { font-size:1.1rem; margin:0 0 12px; }
-    pre { white-space:pre-wrap; word-break:break-word; margin:0; font-family:inherit; }
-    ul { list-style:none; padding:0; margin:0; }
-    li { padding:10px 0; border-bottom:1px solid #eee; }
-    li:last-child { border-bottom:none; }
-    a { color:var(--accent); text-decoration:none; }
-    a:hover { text-decoration:underline; }
-    .error { color:#b00020; }
-  </style>
+  <title>Scratch Profile Viewer</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <div id="status" class="card muted">Loading profile…</div>
+  <div class="card">
+    <h2>Scratch Profile Viewer</h2>
+    <form id="form">
+      <input id="q" type="text" placeholder="Scratch username" maxlength="20" autocomplete="off" required>
+      <button type="submit">Show profile</button>
+    </form>
+  </div>
+
+  <div id="status" class="card muted">Enter a Scratch username to see its profile.</div>
+
   <div id="profile" hidden>
     <div class="card header">
       <img id="avatar" class="avatar" alt="">
@@ -54,66 +43,37 @@
       <ul id="projects"></ul>
     </div>
   </div>
+
+  <div class="card">
+    <h2>Embed profile 440000032 on your site</h2>
+    <p class="muted">No sign-in needed. Paste this where you want the card to appear:</p>
+    <code id="embed-code"></code>
+  </div>
 </main>
 
+<script src="app.js"></script>
 <script>
-  const statusEl = document.getElementById("status");
+  const form = document.getElementById("form");
+  const input = document.getElementById("q");
 
-  function fail(msg) {
-    statusEl.textContent = msg;
-    statusEl.classList.add("error");
+  document.getElementById("embed-code").textContent =
+    `<iframe src="${location.origin}/embed.html?user=440000032" width="100%" height="420" style="border:0;" loading="lazy"></iframe>`;
+
+  function search(name) {
+    const clean = name.trim();
+    if (!clean) return ScratchUI.showStatus("Enter a Scratch username.", true);
+    input.value = clean;
+    history.replaceState(null, "", `?user=${encodeURIComponent(clean)}`);
+    ScratchUI.load(clean);
   }
 
-  function fmtDate(iso) {
-    return iso ? new Date(iso).toLocaleDateString(undefined, {
-      year: "numeric", month: "long", day: "numeric"
-    }) : "";
-  }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    search(input.value);
+  });
 
-  function render(user, projects) {
-    document.getElementById("avatar").src =
-      `https://uploads.scratch.mit.edu/get_image/user/${user.id}_90x90.png`;
-    document.getElementById("username").textContent = user.username;
-    document.getElementById("joined").textContent =
-      user.history?.joined ? `Joined ${fmtDate(user.history.joined)}` : "";
-    document.getElementById("country").textContent = user.profile?.country || "";
-    document.getElementById("link").href =
-      `https://scratch.mit.edu/users/${user.username}/`;
-    document.getElementById("status-text").textContent =
-      user.profile?.status || "No status set.";
-    document.getElementById("bio").textContent =
-      user.profile?.bio || "No bio set.";
-
-    const list = document.getElementById("projects");
-    if (!projects.length) {
-      list.innerHTML = '<li class="muted">No shared projects.</li>';
-    } else {
-      for (const p of projects) {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = `https://scratch.mit.edu/projects/${p.id}/`;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = p.title;
-        const meta = document.createElement("div");
-        meta.className = "muted";
-        meta.textContent = `Shared ${fmtDate(p.history?.shared)}`;
-        li.append(a, meta);
-        list.append(li);
-      }
-    }
-
-    statusEl.hidden = true;
-    document.getElementById("profile").hidden = false;
-  }
-
-  fetch("/api/profile")
-    .then(async (res) => {
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      render(data.user, data.projects);
-    })
-    .catch((err) => fail(`Could not load profile. ${err.message}`));
+  const initial = new URLSearchParams(location.search).get("user");
+  if (initial) search(initial);
 </script>
 </body>
 </html>

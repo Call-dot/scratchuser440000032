@@ -3,105 +3,125 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Scratch Profile Viewer</title>
+  <title>Scratch Studio</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <div class="card">
-    <h2>Scratch Profile Viewer</h2>
+    <h2>Scratch Studio Viewer</h2>
     <form id="form">
-      <input id="q" type="text" placeholder="Scratch username" maxlength="20" autocomplete="off" required>
-      <button type="submit">Show profile</button>
+      <input id="q" type="text" placeholder="Studio ID (numbers)" maxlength="10" autocomplete="off" required>
+      <button type="submit">Show studio</button>
     </form>
-    <div id="recent" class="muted" style="margin-top: 10px;" hidden>
-      Recent: <span id="recent-list"></span>
-    </div>
-    <p class="muted" style="margin-top:12px;">
-      <a href="studio.html">Looking for a studio? Open the studio viewer →</a>
-    </p>
   </div>
 
-  <div id="status" class="card muted">Enter a Scratch username to see its profile.</div>
+  <div id="status" class="card muted">Enter a studio ID to see its projects.</div>
 
-  <div id="profile" hidden>
-    <div class="card header">
-      <img id="avatar" class="avatar" alt="">
-      <div>
-        <h1 id="username"></h1>
-        <div class="muted" id="joined"></div>
-        <div class="muted" id="country"></div>
-        <div class="muted" id="stats"></div>
-        <div class="muted">
-          <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
-        </div>
+  <div id="studio" hidden>
+    <div class="card">
+      <h1 id="title"></h1>
+      <div class="muted" id="created"></div>
+      <div class="muted">
+        <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
       </div>
     </div>
     <div class="card">
-      <h2>Status</h2>
-      <pre id="status-text"></pre>
+      <h2>Description</h2>
+      <pre id="description"></pre>
     </div>
     <div class="card">
-      <h2>About me</h2>
-      <pre id="bio"></pre>
-    </div>
-    <div class="card">
-      <h2>Featured project</h2>
-      <div id="featured" class="muted">None set.</div>
-    </div>
-    <div class="card">
-      <h2>Shared projects (latest)</h2>
+      <h2>Projects (latest 20)</h2>
       <ul id="projects"></ul>
     </div>
+    <div class="card">
+      <h2>Embed this studio</h2>
+      <code id="embed-code"></code>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>Embed profile 440000032 on your site</h2>
-    <p class="muted">Add <code>?theme=dark</code> for dark mode:</p>
-    <code id="embed-code"></code>
-  </div>
+  <p class="muted"><a href="index.html">← Back to profile viewer</a></p>
 </main>
 
-<script src="app.js"></script>
 <script>
-  const form = document.getElementById("form");
-  const input = document.getElementById("q");
+  const $ = (id) => document.getElementById(id);
 
-  document.getElementById("embed-code").textContent =
-    `<iframe src="${location.origin}/embed.html?user=440000032" width="100%" height="600" style="border:0;"></iframe>`;
-
-  function saveRecent(name) {
-    let list = JSON.parse(localStorage.getItem("scratch_recent") || "[]");
-    list = [name, ...list.filter(n => n.toLowerCase() !== name.toLowerCase())].slice(0, 5);
-    localStorage.setItem("scratch_recent", JSON.stringify(list));
-    renderRecent();
+  function fmtDate(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric", month: "long", day: "numeric"
+    }) : "";
   }
 
-  function renderRecent() {
-    const list = JSON.parse(localStorage.getItem("scratch_recent") || "[]");
-    const container = document.getElementById("recent-list");
-    const wrapper = document.getElementById("recent");
-    if (!list.length) { wrapper.hidden = true; return; }
-    container.innerHTML = list.map(n => `<a href="#" onclick="search('${n}');return false;">${n}</a>`).join(", ");
-    wrapper.hidden = false;
+  function showStatus(msg, isError = false) {
+    const el = $("status");
+    el.textContent = msg;
+    el.classList.toggle("error", isError);
+    el.hidden = false;
+    $("studio").hidden = true;
   }
 
-  function search(name) {
-    const clean = name.trim();
-    if (!clean) return ScratchUI.showStatus("Enter a Scratch username.", true);
-    input.value = clean;
-    history.replaceState(null, "", `?user=${encodeURIComponent(clean)}`);
-    saveRecent(clean);
-    ScratchUI.load(clean);
+  function render(studio, projects) {
+    $("title").textContent = studio.title || "Untitled studio";
+    $("created").textContent = studio.history?.created
+      ? `Created ${fmtDate(studio.history.created)}` : "";
+    $("link").href = `https://scratch.mit.edu/studios/${studio.id}/`;
+    $("description").textContent = studio.description || "No description.";
+
+    const list = $("projects");
+    list.innerHTML = "";
+    if (!projects.length) {
+      list.innerHTML = '<li class="muted">No projects in this studio.</li>';
+    } else {
+      for (const p of projects) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `https://scratch.mit.edu/projects/${p.id}/`;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = p.title;
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        const by = p.creator || p.author?.username;
+        meta.textContent = [by && `by ${by}`, p.history?.shared && `shared ${fmtDate(p.history.shared)}`]
+          .filter(Boolean).join(" · ");
+        li.append(a, meta);
+        list.append(li);
+      }
+    }
+
+    $("embed-code").textContent =
+      `<iframe src="${location.origin}/studio.html?id=${studio.id}" width="100%" height="700" style="border:0;" loading="lazy"></iframe>`;
+
+    $("status").hidden = true;
+    $("studio").hidden = false;
   }
 
-  form.addEventListener("submit", (e) => {
+  async function load(id) {
+    showStatus("Loading studio…");
+    try {
+      const res = await fetch(`/api/studio?id=${encodeURIComponent(id)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      render(data.studio, data.projects);
+    } catch (err) {
+      showStatus(`Could not load studio. ${err.message}`, true);
+    }
+  }
+
+  function search(id) {
+    const clean = id.trim();
+    if (!clean) return showStatus("Enter a studio ID.", true);
+    $("q").value = clean;
+    history.replaceState(null, "", `?id=${encodeURIComponent(clean)}`);
+    load(clean);
+  }
+
+  $("form").addEventListener("submit", (e) => {
     e.preventDefault();
-    search(input.value);
+    search($("q").value);
   });
 
-  renderRecent();
-  const initial = new URLSearchParams(location.search).get("user");
+  const initial = new URLSearchParams(location.search).get("id");
   if (initial) search(initial);
 </script>
 </body>

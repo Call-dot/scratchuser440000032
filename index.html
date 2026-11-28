@@ -14,6 +14,9 @@
       <input id="q" type="text" placeholder="Scratch username" maxlength="20" autocomplete="off" required>
       <button type="submit">Show profile</button>
     </form>
+    <div id="recent" class="muted" style="margin-top: 10px;" hidden>
+      Recent: <span id="recent-list"></span>
+    </div>
     <p class="muted" style="margin-top:12px;">
       <a href="studio.html">Looking for a studio? Open the studio viewer →</a>
     </p>
@@ -28,6 +31,7 @@
         <h1 id="username"></h1>
         <div class="muted" id="joined"></div>
         <div class="muted" id="country"></div>
+        <div class="muted" id="stats"></div>
         <div class="muted">
           <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
         </div>
@@ -42,14 +46,18 @@
       <pre id="bio"></pre>
     </div>
     <div class="card">
+      <h2>Featured project</h2>
+      <div id="featured" class="muted">None set.</div>
+    </div>
+    <div class="card">
       <h2>Shared projects (latest)</h2>
       <ul id="projects"></ul>
     </div>
   </div>
 
   <div class="card">
-    <h2>Embed your own profile on your site</h2>
-    <p class="muted">Paste this where you want the info to appear:</p>
+    <h2>Embed profile 440000032 on your site</h2>
+    <p class="muted">Add <code>?theme=dark</code> for dark mode:</p>
     <code id="embed-code"></code>
   </div>
 </main>
@@ -60,13 +68,30 @@
   const input = document.getElementById("q");
 
   document.getElementById("embed-code").textContent =
-    `<iframe src="${location.origin}/embed.html?user=<YOUR_USERNAME_HERE>" width="100%" height="600" style="border:0;"></iframe>`;
+    `<iframe src="${location.origin}/embed.html?user=440000032" width="100%" height="600" style="border:0;"></iframe>`;
+
+  function saveRecent(name) {
+    let list = JSON.parse(localStorage.getItem("scratch_recent") || "[]");
+    list = [name, ...list.filter(n => n.toLowerCase() !== name.toLowerCase())].slice(0, 5);
+    localStorage.setItem("scratch_recent", JSON.stringify(list));
+    renderRecent();
+  }
+
+  function renderRecent() {
+    const list = JSON.parse(localStorage.getItem("scratch_recent") || "[]");
+    const container = document.getElementById("recent-list");
+    const wrapper = document.getElementById("recent");
+    if (!list.length) { wrapper.hidden = true; return; }
+    container.innerHTML = list.map(n => `<a href="#" onclick="search('${n}');return false;">${n}</a>`).join(", ");
+    wrapper.hidden = false;
+  }
 
   function search(name) {
     const clean = name.trim();
     if (!clean) return ScratchUI.showStatus("Enter a Scratch username.", true);
     input.value = clean;
     history.replaceState(null, "", `?user=${encodeURIComponent(clean)}`);
+    saveRecent(clean);
     ScratchUI.load(clean);
   }
 
@@ -75,6 +100,7 @@
     search(input.value);
   });
 
+  renderRecent();
   const initial = new URLSearchParams(location.search).get("user");
   if (initial) search(initial);
 </script>

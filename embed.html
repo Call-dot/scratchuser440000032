@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratch Profile (embed)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="embed">
+<main>
+  <div id="status" class="card muted">Loading profile…</div>
+
+  <div id="profile" hidden>
+    <div class="card header">
+      <img id="avatar" class="avatar" alt="">
+      <div>
+        <h1 id="username"></h1>
+        <div class="muted" id="joined"></div>
+        <div class="muted" id="country"></div>
+        <div class="muted">
+          <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Status</h2>
+      <pre id="status-text"></pre>
+    </div>
+    <div class="card">
+      <h2>Shared projects (latest)</h2>
+      <ul id="projects"></ul>
+    </div>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+  const username = new URLSearchParams(location.search).get("user") || "440000032";
+  ScratchUI.load(username);
+</script>
+</body>
+</html>

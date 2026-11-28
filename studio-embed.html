@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratch Studio (embed)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="embed">
+<main>
+  <div id="status" class="card muted">Loading studio…</div>
+
+  <div id="studio" hidden>
+    <div class="card">
+      <h1 id="title"></h1>
+      <div class="muted" id="created"></div>
+      <div class="muted">
+        <a id="link" target="_blank" rel="noopener">View on scratch.mit.edu</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Projects (latest 20)</h2>
+      <ul id="projects"></ul>
+    </div>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function fmtDate(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, {
+      year: "numeric", month: "long", day: "numeric"
+    }) : "";
+  }
+
+  function showStatus(msg, isError = false) {
+    $("status").textContent = msg;
+    $("status").classList.toggle("error", isError);
+    $("status").hidden = false;
+    $("studio").hidden = true;
+  }
+
+  function render(studio, projects) {
+    $("title").textContent = studio.title || "Untitled studio";
+    $("created").textContent = studio.history?.created
+      ? `Created ${fmtDate(studio.history.created)}` : "";
+    $("link").href = `https://scratch.mit.edu/studios/${studio.id}/`;
+
+    const list = $("projects");
+    list.innerHTML = "";
+    if (!projects.length) {
+      list.innerHTML = '<li class="muted">No projects in this studio.</li>';
+    } else {
+      for (const p of projects) {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = `https://scratch.mit.edu/projects/${p.id}/`;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = p.title;
+        const meta = document.createElement("div");
+        meta.className = "muted";
+        const by = p.creator || p.author?.username;
+        meta.textContent = by ? `by ${by}` : "";
+        li.append(a, meta);
+        list.append(li);
+      }
+    }
+
+    $("status").hidden = true;
+    $("studio").hidden = false;
+  }
+
+  async function load(id) {
+    showStatus("Loading studio…");
+    try {
+      const res = await fetch(`/api/studio?id=${encodeURIComponent(id)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      render(data.studio, data.projects);
+    } catch (err) {
+      showStatus(`Could not load studio. ${err.message}`, true);
+    }
+  }
+
+  const id = new URLSearchParams(location.search).get("id");
+  if (id) load(id);
+  else showStatus("Missing studio ID. Use ?id=NUMBER", true);
+</script>
+</body>
+</html>

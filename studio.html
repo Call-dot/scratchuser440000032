@@ -36,6 +36,7 @@
     </div>
     <div class="card">
       <h2>Embed this studio</h2>
+      <p class="muted">No sign-in needed. Paste this where you want the card to appear:</p>
       <code id="embed-code"></code>
     </div>
   </div>
@@ -90,7 +91,7 @@
     }
 
     $("embed-code").textContent =
-      `<iframe src="${location.origin}/studio.html?id=${studio.id}" width="100%" height="700" style="border:0;" loading="lazy"></iframe>`;
+      `<iframe src="${location.origin}/studio-embed.html?id=${studio.id}" width="100%" height="600" style="border:0;"></iframe>`;
 
     $("status").hidden = true;
     $("studio").hidden = false;
